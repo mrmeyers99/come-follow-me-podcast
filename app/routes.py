@@ -6,21 +6,30 @@ from app import app
 from datetime import datetime, timedelta
 import json
 
-from app.client import Client
+from app.client import Client, LessonNotFound
 from flask import Response
 from flask_restful import reqparse
 from xml.sax.saxutils import escape
+
+
+def parse_flag(value):
+    # bool() treats every non-empty string as true, including "false".
+    return value.lower() not in ('', '0', 'false', 'no')
 
 
 @app.route('/')
 @app.route('/index')
 def index():
     parser = reqparse.RequestParser()
-    parser.add_argument('weekly', type=bool, default=False)
+    parser.add_argument('weekly', type=parse_flag, default=False, location='args')
     args = parser.parse_args()
 
     client = Client()
-    lesson = client.get_lesson_for_date(datetime.today())
+    try:
+        lesson = client.get_lesson_for_date(datetime.today())
+    except LessonNotFound:
+        # Podcast apps handle an empty feed better than an error.
+        lesson = {'title': '', 'start_date': datetime.today(), 'chapters': []}
 
     info = """<?xml version="1.0" encoding="utf-8"?>
 <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:itunesu="http://www.itunesu.com/feed" version="2.0">
@@ -71,7 +80,7 @@ def index():
   <itunesu:category itunesu:code="112" />
   <itunes:explicit>no</itunes:explicit>
   <enclosure url=\"""" + escape(chapters[index]['url']) + """\" type="audio/mpeg" />
-  <guid>""" + escape(chapters[index]['url']) + """</guid>
+  <guid>""" + escape(chapters[index]['url']) + lesson['start_date'].strftime('#%Y-%m-%d') + """</guid>
   <pubDate>""" + chapter_date.strftime('%a, %d %b %Y %H:%M:%S EST') + """</pubDate>
 </item>"""
         count += 1
@@ -99,6 +108,9 @@ def urls():
 @app.route('/currentLesson')
 def current_lesson():
     client = Client()
-    lesson = client.get_lesson_for_date(datetime.today())
+    try:
+        lesson = client.get_lesson_for_date(datetime.today())
+    except LessonNotFound:
+        return Response("There is no lesson for today.", status=404, mimetype='text/plain')
     print(lesson)
     return redirect(lesson['url'])

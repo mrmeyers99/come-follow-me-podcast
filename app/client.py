@@ -8,6 +8,10 @@ from datetime import datetime, timedelta
 import json
 
 
+class LessonNotFound(Exception):
+    pass
+
+
 class Client:
 
     @staticmethod
@@ -19,7 +23,7 @@ class Client:
             print("begin: ", begin, "; end: ", end)
             if begin <= date < end:
                 return lesson
-        raise Exception("Could not find lesson for " + date.strftime("%d/%m/%Y"))
+        raise LessonNotFound("Could not find lesson for " + date.strftime("%d/%m/%Y"))
 
     def get_lesson_for_date(self, date):
         calendar = json.load(open("calendar.json"))

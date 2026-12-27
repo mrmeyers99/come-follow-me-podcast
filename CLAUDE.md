@@ -1,0 +1,32 @@
+# Come, Follow Me podcast feed
+
+A small Flask app that serves the current week's Come, Follow Me scripture chapters as a podcast RSS feed. The audio is hosted by the Church; this repo only stores links to it.
+
+## Commands
+
+The app runs on Python 3.14. `.python-version` sets the version for both CI and hosting.
+
+```sh
+pip install -r requirements-dev.txt
+python -m pytest                          # fails below 90% coverage (setup.cfg)
+python -m pytest tests/test_client.py --no-cov
+flask run                                 # local server; production uses gunicorn (Procfile)
+```
+
+Run everything from the repo root, because the code opens its JSON files by relative path. Use a UTF-8 locale (`LANG=C.UTF-8`); `book_urls.json` contains non-ASCII characters.
+
+## How it fits together
+
+- `calendar.json`: one entry per weekly lesson, in date order. `begin` and `end` are inclusive and look like `January 4 2027`; lessons run Monday to Sunday. `url` is the lesson's manual page. `image` is not used by the app.
+- `book_urls.json`: chapter name to a list of MP3 links. Every name in a lesson's `chapters` must be a key here, spelled exactly the same (`Joseph Smith—Matthew 1` has an em dash).
+- `app/client.py`: finds the lesson for a date and joins the two files.
+- `app/routes.py`: `/` is the feed, `/currentLesson` redirects to the manual page, and `/urls` returns `book_urls.json`. The feed spreads a lesson's chapters over five days and shows only those due so far; `?weekly=true` shows the whole week.
+- `create_*_index.py`: print fragments of `book_urls.json`.
+- `parse.py` and `test.py`: obsolete. The tests are in `tests/`.
+
+## Adding a year
+
+1. Set `year` and `manual` in `create_calendar.py`, then run it. It downloads each lesson page from churchofjesuschrist.org and prints the lessons as JSON after its progress output.
+2. Append the lessons to `calendar.json` in date order; don't replace earlier years. Page numbers don't always follow the dates: in 2027, Easter week is page 14 but comes before page 13.
+3. Check the page titles by hand. Their format changes between manuals, and the first lesson usually starts in the previous December.
+4. Easter and Christmas weeks have no assigned chapters, so they use `Living Christ`.
