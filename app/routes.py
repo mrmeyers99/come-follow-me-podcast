@@ -12,11 +12,16 @@ from flask_restful import reqparse
 from xml.sax.saxutils import escape
 
 
+def parse_flag(value):
+    # bool() treats every non-empty string as true, including "false".
+    return value.lower() not in ('', '0', 'false', 'no')
+
+
 @app.route('/')
 @app.route('/index')
 def index():
     parser = reqparse.RequestParser()
-    parser.add_argument('weekly', type=bool, default=False)
+    parser.add_argument('weekly', type=parse_flag, default=False)
     args = parser.parse_args()
 
     client = Client()
