@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from app.client import Client
+from app.routes import artwork_url
 
 
 @pytest.fixture(scope="module")
@@ -23,6 +24,11 @@ def test_every_day_has_a_lesson():
     while date <= datetime(2027, 12, 26):
         assert Client().get_lesson_for_date(date)["chapters"]
         date += timedelta(days=1)
+
+
+def test_every_lesson_has_artwork(lessons):
+    for lesson in lessons:
+        assert artwork_url({"start_date": datetime.strptime(lesson["begin"], "%B %d %Y")}), lesson["begin"]
 
 
 def test_every_new_testament_chapter_is_read(lessons, book_urls):

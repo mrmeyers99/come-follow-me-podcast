@@ -1,4 +1,5 @@
 import math
+import os
 
 from werkzeug.utils import redirect
 
@@ -10,6 +11,15 @@ from app.client import Client, LessonNotFound
 from flask import Response, render_template
 from flask_restful import reqparse
 from xml.sax.saxutils import escape
+
+
+# GitHub serves the artwork because the free Render service sleeps when idle.
+ARTWORK_URL = 'https://raw.githubusercontent.com/mrmeyers99/come-follow-me-podcast/main/'
+
+
+def artwork_url(lesson):
+    path = 'artwork/' + lesson['start_date'].strftime('%Y-%m-%d') + '.jpg'
+    return ARTWORK_URL + path if os.path.exists(path) else None
 
 
 def parse_flag(value):
@@ -67,6 +77,9 @@ def feed():
 
     chapter_date = lesson['start_date']
     chapters = lesson['chapters']
+    artwork = artwork_url(lesson)
+    # Podcast apps show the feed's own image for episodes without one.
+    image = '\n  <itunes:image href="' + artwork + '" />' if artwork else ''
     chapters_per_day = len(chapters) / 5.0
     count = 0
     days_left = 5.0
@@ -82,7 +95,7 @@ def feed():
   <itunes:summary></itunes:summary>
   <itunes:subtitle></itunes:subtitle>
   <itunesu:category itunesu:code="112" />
-  <itunes:explicit>no</itunes:explicit>
+  <itunes:explicit>no</itunes:explicit>""" + image + """
   <enclosure url=\"""" + escape(chapters[index]['url']) + """\" type="audio/mpeg" />
   <guid>""" + escape(chapters[index]['url']) + lesson['start_date'].strftime('#%Y-%m-%d') + """</guid>
   <pubDate>""" + chapter_date.strftime('%a, %d %b %Y %H:%M:%S EST') + """</pubDate>
