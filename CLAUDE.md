@@ -21,6 +21,7 @@ Run everything from the repo root, because the code opens its JSON files by rela
 - `book_urls.json`: chapter name to a list of MP3 links. Every name in a lesson's `chapters` must be a key here, spelled exactly the same (`Joseph Smith—Matthew 1` has an em dash).
 - `app/client.py`: finds the lesson for a date and joins the two files.
 - `app/routes.py`: `/` is the feed, `/currentLesson` redirects to the manual page, and `/urls` returns `book_urls.json`. The feed spreads a lesson's chapters over five days and shows only those due so far; `?weekly=true` shows the whole week.
+- `artwork/`: one 3000×3000 JPEG per lesson, named after its `begin` date (`2027-01-04.jpg`). The feed uses it as the episode image and links to the copy on GitHub's `main` branch. Lessons without one show the feed's own image.
 - `create_*_index.py`: print fragments of `book_urls.json`.
 - `parse.py` and `test.py`: obsolete. The tests are in `tests/`.
 
@@ -34,3 +35,4 @@ Run everything from the repo root, because the code opens its JSON files by rela
 2. Append the lessons to `calendar.json` in date order; don't replace earlier years. Page numbers don't always follow the dates: in 2027, Easter week is page 14 but comes before page 13.
 3. Check the page titles by hand. Their format changes between manuals, and the first lesson usually starts in the previous December.
 4. Easter and Christmas weeks have no assigned chapters, so they use `Living Christ`.
+5. Add an `artwork/` image for each lesson. Apple recommends no text in episode art.

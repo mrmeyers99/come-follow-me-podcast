@@ -96,6 +96,22 @@ def test_feed_with_real_calendar(client, freeze):
     ]
 
 
+def test_episodes_have_their_lessons_artwork(client, freeze):
+    freeze(2027, 1, 5, 12)
+
+    images = [i.find("{http://www.itunes.com/dtds/podcast-1.0.dtd}image") for i in items(client.get("/"))]
+
+    assert [i.get("href") for i in images] == [
+        "https://raw.githubusercontent.com/mrmeyers99/come-follow-me-podcast/main/artwork/2027-01-04.jpg"] * 2
+
+
+def test_episodes_have_no_image_when_the_lesson_has_no_artwork(client, freeze):
+    freeze(2021, 1, 24, 12)
+
+    assert all(i.find("{http://www.itunes.com/dtds/podcast-1.0.dtd}image") is None
+               for i in items(client.get("/")))
+
+
 def test_urls_returns_book_urls(client):
     with open("book_urls.json") as f:
         assert json.loads(client.get("/urls").data) == json.load(f)
