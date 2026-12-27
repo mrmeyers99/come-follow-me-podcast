@@ -51,6 +51,19 @@ def test_fetch_lesson_info(page, image_id):
     }
 
 
+@pytest.mark.parametrize("dates, begin, end", [
+    ("March 29–April 4", "March 29 2021", "April 4 2021"),
+    ("December 28–January 3", "December 28 2020", "January 3 2021"),
+])
+def test_fetch_lesson_info_spanning_two_months(page, monkeypatch, dates, begin, end):
+    monkeypatch.setattr(create_calendar, "year", 2021)
+    page(dates + ". Moroni 10: “Title”")
+
+    lesson = create_calendar.fetch_lesson_info(1, "manual")
+
+    assert (lesson["begin"], lesson["end"]) == (begin, end)
+
+
 def test_fetch_lesson_info_missing_page(page):
     page(status_code=404)
     assert create_calendar.fetch_lesson_info(4, "manual") is None
