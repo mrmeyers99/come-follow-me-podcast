@@ -68,13 +68,22 @@ def test_daily_feed_only_has_chapters_due_so_far(client, freeze, seven_chapter_l
     assert len(items(client.get("/index"))) == 4
 
 
+@pytest.mark.parametrize("value, count", [
+    ("true", 7), ("True", 7), ("1", 7), ("false", 2), ("False", 2), ("0", 2), ("", 2)])
+def test_weekly_flag(client, freeze, seven_chapter_lesson, value, count):
+    freeze(2021, 1, 4, 12)
+
+    assert len(items(client.get("/?weekly=" + value))) == count
+
+
 def test_feed_escapes_enclosure_url(client, freeze, seven_chapter_lesson):
     freeze(2021, 1, 4, 12)
 
     item = items(client.get("/"))[0]
 
     assert item.find("enclosure").get("url") == "https://example.com/1.mp3?a=1&b=2"
-    assert item.findtext("guid") == "https://example.com/1.mp3?a=1&b=2"
+    # The lesson date keeps a chapter that is read again later from looking like an old episode.
+    assert item.findtext("guid") == "https://example.com/1.mp3?a=1&b=2#2021-01-04"
 
 
 def test_feed_with_real_calendar(client, freeze):
@@ -99,3 +108,15 @@ def test_current_lesson_redirects_to_lesson(client, freeze, seven_chapter_lesson
 
     assert response.status_code == 302
     assert response.headers["Location"] == "https://example.com/lesson"
+
+
+def test_feed_is_empty_when_there_is_no_lesson(client, freeze):
+    freeze(2019, 1, 1, 12)
+
+    assert items(client.get("/")) == []
+
+
+def test_current_lesson_is_not_found_when_there_is_no_lesson(client, freeze):
+    freeze(2019, 1, 1, 12)
+
+    assert client.get("/currentLesson").status_code == 404
