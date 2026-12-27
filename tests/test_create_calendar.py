@@ -113,7 +113,8 @@ def test_fetch_lesson_info_unquoted_title_before_chapters(page, monkeypatch):
             41: "There Could Not Be a Happier People"}),
     (2021, {2: "I Saw a Pillar of Light",
             3: "The Hearts of the Children Shall Turn to Their Fathers",
-            7: "Upon You My Fellow Servants"}),
+            7: "Upon You My Fellow Servants",
+            14: "I Am He Who Liveth, I Am He Who Was Slain"}),
 ])
 def test_main_uses_overrides_and_skips_missing_weeks(monkeypatch, capsys, year, overrides):
     fetched = []
