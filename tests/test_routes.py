@@ -68,6 +68,14 @@ def test_daily_feed_only_has_chapters_due_so_far(client, freeze, seven_chapter_l
     assert len(items(client.get("/index"))) == 4
 
 
+@pytest.mark.parametrize("value, count", [
+    ("true", 7), ("True", 7), ("1", 7), ("false", 2), ("False", 2), ("0", 2), ("", 2)])
+def test_weekly_flag(client, freeze, seven_chapter_lesson, value, count):
+    freeze(2021, 1, 4, 12)
+
+    assert len(items(client.get("/?weekly=" + value))) == count
+
+
 def test_feed_escapes_enclosure_url(client, freeze, seven_chapter_lesson):
     freeze(2021, 1, 4, 12)
 
