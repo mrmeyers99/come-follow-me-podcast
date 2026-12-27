@@ -80,7 +80,7 @@ def index():
   <itunesu:category itunesu:code="112" />
   <itunes:explicit>no</itunes:explicit>
   <enclosure url=\"""" + escape(chapters[index]['url']) + """\" type="audio/mpeg" />
-  <guid>""" + escape(chapters[index]['url']) + """</guid>
+  <guid>""" + escape(chapters[index]['url']) + lesson['start_date'].strftime('#%Y-%m-%d') + """</guid>
   <pubDate>""" + chapter_date.strftime('%a, %d %b %Y %H:%M:%S EST') + """</pubDate>
 </item>"""
         count += 1

@@ -82,7 +82,8 @@ def test_feed_escapes_enclosure_url(client, freeze, seven_chapter_lesson):
     item = items(client.get("/"))[0]
 
     assert item.find("enclosure").get("url") == "https://example.com/1.mp3?a=1&b=2"
-    assert item.findtext("guid") == "https://example.com/1.mp3?a=1&b=2"
+    # The lesson date keeps a chapter that is read again later from looking like an old episode.
+    assert item.findtext("guid") == "https://example.com/1.mp3?a=1&b=2#2021-01-04"
 
 
 def test_feed_with_real_calendar(client, freeze):
