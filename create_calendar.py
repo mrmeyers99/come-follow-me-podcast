@@ -74,7 +74,7 @@ def fetch_lesson_info(week, manual):
     #print(r.encoding)
     #print(r.text)
     tree = etree.parse(StringIO(r.text), parser)
-    res = tree.xpath("/html/head/meta[@name='title']/@content")[0]
+    res = tree.xpath("//meta[@name='title' or @property='og:title']/@content")[0]
     # print(res)
     # regex = r"(\w+)\s*(\d+)–([A-Za-z]*)\s*(\d+)\.\s*(.*)"
     # matches = re.finditer(regex, res, re.MULTILINE)
@@ -88,25 +88,25 @@ def fetch_lesson_info(week, manual):
     #
     #         print("Group {groupNum} found at {start}-{end}: {group}".format(groupNum = groupNum, start = match.start(groupNum), end = match.end(groupNum), group = match.group(groupNum)))
 
-    m = re.search("(\\w+)\\s*(\\d+)–([A-Za-z]*)\\s*(\\d+)\\.\\s+(.*):\\s*[‘\"“]*([^[’\"”]*)[’\"”]*", res)
-
-    # The 2027 manual puts the title before the chapters.
-    title_first = re.search("(\\w+)\\s*(\\d+)–([A-Za-z]*)\\s*(\\d+)\\.\\s+[“\"](.*)[”\"]:\\s*(.*)", res)
-
-    if title_first:
-        m = title_first
-        title, chapters = m.group(5), split_chapters(m.group(6))
-    elif m:
-        title, chapters = m.group(6), split_chapters(m.group(5))
+    dates = "(\\w+)\\s*(\\d+)–([A-Za-z]*)\\s*(\\d+)\\.\\s+"
+    if year >= 2027:
+        # This manual puts the title before the chapters, and doesn't always quote it.
+        m = re.search(dates + "(?P<title>.*):\\s*(?P<chapters>[^:]*)$", res)
     else:
+        m = re.search(dates + "(?P<chapters>.*):\\s*[‘\"“]*(?P<title>[^[’\"”]*)[’\"”]*", res)
+
+    if m is None:
         return None
+    title = m.group('title').strip('“”"')
+    chapters = split_chapters(m.group('chapters'))
     start_month = m.group(1)
     start_date = m.group(2)
     end_month = m.group(3)
     end_date = m.group(4)
     print(chapters)
 
-    image_xpath = tree.xpath("//img[@id = 'figure1_img1']/@src") or tree.xpath("//img[@id = 'img1']/@src")
+    image_xpath = tree.xpath("//img[@id = 'figure1_img1']/@src") or tree.xpath("//img[@id = 'img1']/@src") \
+        or tree.xpath("//meta[@property='og:image']/@content")
     image = image_xpath[0] if image_xpath else None
 
     lesson = {

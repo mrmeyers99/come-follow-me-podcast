@@ -61,7 +61,20 @@ def test_fetch_lesson_info_unrecognised_title(page):
     assert create_calendar.fetch_lesson_info(4, "manual") is None
 
 
-def test_fetch_lesson_info_title_before_chapters(page):
+def test_fetch_lesson_info_open_graph_tags(monkeypatch):
+    html = ('<html><head><meta property="og:title" content="January 11–17. “We Have Found the Messiah”: John 1">'
+            '<meta property="og:image" content="https://example.com/b.png"></head></html>')
+    monkeypatch.setattr(create_calendar.requests, "get", lambda url: SimpleNamespace(status_code=200, text=html))
+
+    monkeypatch.setattr(create_calendar, "year", 2027)
+
+    lesson = create_calendar.fetch_lesson_info(3, "manual")
+
+    assert (lesson["title"], lesson["image"]) == ("We Have Found the Messiah", "https://example.com/b.png")
+
+
+def test_fetch_lesson_info_title_before_chapters(page, monkeypatch):
+    monkeypatch.setattr(create_calendar, "year", 2027)
     page("July 26–31. “Be of Good Cheer … : Thou Hast Testified of Me”: Acts 27–28", image_id="other")
 
     lesson = create_calendar.fetch_lesson_info(31, "manual")
@@ -69,6 +82,15 @@ def test_fetch_lesson_info_title_before_chapters(page):
     assert lesson["title"] == "Be of Good Cheer … : Thou Hast Testified of Me"
     assert lesson["chapters"] == ["Acts 27", "Acts 28"]
     assert lesson["image"] is None
+
+
+def test_fetch_lesson_info_unquoted_title_before_chapters(page, monkeypatch):
+    monkeypatch.setattr(create_calendar, "year", 2027)
+    page("January 4–10. We Have Come to Worship Him: Matthew 2; Luke 2")
+
+    lesson = create_calendar.fetch_lesson_info(2, "manual")
+
+    assert (lesson["title"], lesson["chapters"]) == ("We Have Come to Worship Him", ["Matthew 2", "Luke 2"])
 
 
 @pytest.mark.parametrize("year, overrides", [
