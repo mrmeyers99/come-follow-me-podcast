@@ -21,7 +21,7 @@ def parse_flag(value):
 @app.route('/index')
 def index():
     parser = reqparse.RequestParser()
-    parser.add_argument('weekly', type=parse_flag, default=False)
+    parser.add_argument('weekly', type=parse_flag, default=False, location='args')
     args = parser.parse_args()
 
     client = Client()

@@ -4,7 +4,7 @@ A small Flask app that serves the current week's Come, Follow Me scripture chapt
 
 ## Commands
 
-The app runs on Python 3.6 (`runtime.txt`) with old pinned dependencies that don't install on current Python versions. CI uses the `python:3.6.14` Docker image.
+The app runs on Python 3.14. `.python-version` sets the version for both CI and hosting.
 
 ```sh
 pip install -r requirements-dev.txt
