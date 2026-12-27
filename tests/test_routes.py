@@ -99,3 +99,15 @@ def test_current_lesson_redirects_to_lesson(client, freeze, seven_chapter_lesson
 
     assert response.status_code == 302
     assert response.headers["Location"] == "https://example.com/lesson"
+
+
+def test_feed_is_empty_when_there_is_no_lesson(client, freeze):
+    freeze(2019, 1, 1, 12)
+
+    assert items(client.get("/")) == []
+
+
+def test_current_lesson_is_not_found_when_there_is_no_lesson(client, freeze):
+    freeze(2019, 1, 1, 12)
+
+    assert client.get("/currentLesson").status_code == 404
