@@ -8,15 +8,36 @@ import re
 
 #from the old client
 
+def whole_book(book):
+    with open("book_urls.json", encoding="utf-8") as f:
+        return [name for name in json.load(f) if re.match(re.escape(book) + r" \d+$", name)]
+
+
 def split_chapters(chapter_info):
     flattened_chapters = []
-    chapters = chapter_info.split('; ')
+    chapters = chapter_info.replace(u'\xa0', u' ').split('; ')
+    book = ''
     for chapter in chapters:
+        # "Luke 8; 13" leaves out the book the second time.
+        if re.match(r"\d+(–\d+)?$", chapter):
+            chapter = book + ' ' + chapter
+        book = re.sub(r"\s+\d+(–\d+)?$", "", chapter)
+
+        # "1 and 2 Timothy", "1–3 John"
+        several_books = re.match(r"(\d)(?: and |–)(\d) (\D+)$", chapter)
         if chapter == 'Enos–Words of Mormon':
             flattened_chapters.append('Enos 1')
             flattened_chapters.append('Jarom 1')
             flattened_chapters.append('Omni 1')
             flattened_chapters.append('Words of Mormon 1')
+        elif chapter in ('Easter Week', 'Christmas'):
+            flattened_chapters.append('Living Christ')
+        elif several_books:
+            first, last, name = several_books.groups()
+            for number in range(int(first), int(last) + 1):
+                flattened_chapters.extend(whole_book(str(number) + ' ' + name))
+        elif whole_book(chapter):
+            flattened_chapters.extend(whole_book(chapter))
         else:
             m = re.search("([\\w\\s]+)\\s+(\\d+)–(\\d+)", chapter)
 
@@ -27,18 +48,20 @@ def split_chapters(chapter_info):
     print(flattened_chapters)
     return flattened_chapters
 
-year = 2021
+year = 2027
 if year == 2019:
     manual = "come-follow-me-for-individuals-and-families-new-testament-2019"
 elif year == 2020:
     manual = "come-follow-me-for-individuals-and-families-book-of-mormon-2020"
-else:
+elif year == 2021:
     manual = "come-follow-me-for-individuals-and-families-doctrine-and-covenants-2021"
+else:
+    manual = "come-follow-me-for-home-and-church-new-testament-2027"
 
 lessons = []
 
 def fetch_lesson_info(week, manual):
-    url = "https://www.lds.org/study/manual/" + manual + "/" + f'{week:02}' + "?lang=eng"
+    url = "https://www.churchofjesuschrist.org/study/manual/" + manual + "/" + f'{week:02}' + "?lang=eng"
     print(url)
     r = requests.get(url=url)
     if r.status_code == 404:
@@ -51,7 +74,7 @@ def fetch_lesson_info(week, manual):
     #print(r.encoding)
     #print(r.text)
     tree = etree.parse(StringIO(r.text), parser)
-    res = tree.xpath("/html/head/meta[@name='title']/@content")[0]
+    res = tree.xpath("//meta[@name='title' or @property='og:title']/@content")[0]
     # print(res)
     # regex = r"(\w+)\s*(\d+)–([A-Za-z]*)\s*(\d+)\.\s*(.*)"
     # matches = re.finditer(regex, res, re.MULTILINE)
@@ -65,26 +88,26 @@ def fetch_lesson_info(week, manual):
     #
     #         print("Group {groupNum} found at {start}-{end}: {group}".format(groupNum = groupNum, start = match.start(groupNum), end = match.end(groupNum), group = match.group(groupNum)))
 
-    m = re.search("(\\w+)\\s*(\\d+)–([A-Za-z]*)\\s*(\\d+)\\.\\s+(.*):\\s*[‘\"“]*([^[’\"”]*)[’\"”]*", res)
+    dates = "(\\w+)\\s*(\\d+)–([A-Za-z]*)\\s*(\\d+)\\.\\s+"
+    if year >= 2027:
+        # This manual puts the title before the chapters, and doesn't always quote it.
+        m = re.search(dates + "(?P<title>.*):\\s*(?P<chapters>[^:]*)$", res)
+    else:
+        m = re.search(dates + "(?P<chapters>.*):\\s*[‘\"“]*(?P<title>[^[’\"”]*)[’\"”]*", res)
 
     if m is None:
         return None
+    title = m.group('title').strip('“”"')
+    chapters = split_chapters(m.group('chapters'))
     start_month = m.group(1)
     start_date = m.group(2)
     end_month = m.group(3)
     end_date = m.group(4)
-    chapters = split_chapters(m.group(5))
-    title = m.group(6)
     print(chapters)
 
-    image_xpath = tree.xpath("//img[@id = 'figure1_img1']/@src")
-    if len(image_xpath) > 0:
-        print(image_xpath[0])
-        image = image_xpath[0]
-    else:
-        image_xpath = tree.xpath("//img[@id = 'img1']/@src")
-        print(image_xpath[0])
-        image = image_xpath[0]
+    image_xpath = tree.xpath("//img[@id = 'figure1_img1']/@src") or tree.xpath("//img[@id = 'img1']/@src") \
+        or tree.xpath("//meta[@property='og:image']/@content")
+    image = image_xpath[0] if image_xpath else None
 
     lesson = {
         'chapters': chapters,
@@ -100,7 +123,7 @@ def fetch_lesson_info(week, manual):
 
 
 def main():
-    for week in range(1, 52):
+    for week in range(1, 53):
         print(week)
 
         if week == 35 and year == 2020:
