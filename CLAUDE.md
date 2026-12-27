@@ -10,7 +10,7 @@ The app runs on Python 3.14. `.python-version` sets the version for both CI and 
 pip install -r requirements-dev.txt
 python -m pytest                          # fails below 90% coverage (setup.cfg)
 python -m pytest tests/test_client.py --no-cov
-flask run                                 # local server; production uses gunicorn (Procfile)
+flask run                                 # local server; production uses gunicorn (render.yaml)
 ```
 
 Run everything from the repo root, because the code opens its JSON files by relative path. Use a UTF-8 locale (`LANG=C.UTF-8`); `book_urls.json` contains non-ASCII characters.
@@ -23,6 +23,10 @@ Run everything from the repo root, because the code opens its JSON files by rela
 - `app/routes.py`: `/` is the feed, `/currentLesson` redirects to the manual page, and `/urls` returns `book_urls.json`. The feed spreads a lesson's chapters over five days and shows only those due so far; `?weekly=true` shows the whole week.
 - `create_*_index.py`: print fragments of `book_urls.json`.
 - `parse.py` and `test.py`: obsolete. The tests are in `tests/`.
+
+## Hosting
+
+`render.yaml` defines a free Render web service. Render deploys `main` after its CI checks pass.
 
 ## Adding a year
 
