@@ -1,0 +1,82 @@
+import json
+from types import SimpleNamespace
+
+import pytest
+
+import create_calendar
+
+
+@pytest.fixture
+def page(monkeypatch):
+    """Serve a fake manual page from requests.get."""
+    def _page(title="", image_id="figure1_img1", status_code=200):
+        html = ('<html><head><meta name="title" content="%s"></head>'
+                '<body><img id="%s" src="https://example.com/a.png"></body></html>' % (title, image_id))
+        monkeypatch.setattr(create_calendar.requests, "get",
+                            lambda url: SimpleNamespace(status_code=status_code, text=html))
+    return _page
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Moroni 10", ["Moroni 10"]),
+    ("1 Nephi 1–3", ["1 Nephi 1", "1 Nephi 2", "1 Nephi 3"]),
+    ("Alma 5–6; Mosiah 1", ["Alma 5", "Alma 6", "Mosiah 1"]),
+    ("Alma\xa05–6; Mosiah\xa01", ["Alma 5", "Alma 6", "Mosiah 1"]),
+    ("Enos–Words of Mormon", ["Enos 1", "Jarom 1", "Omni 1", "Words of Mormon 1"]),
+])
+def test_split_chapters(text, expected):
+    assert create_calendar.split_chapters(text) == expected
+
+
+@pytest.mark.parametrize("image_id", ["figure1_img1", "img1"])
+def test_fetch_lesson_info(page, image_id):
+    page("January 18–24. Doctrine and Covenants 3–5: “My Work Shall Go Forth”", image_id)
+
+    assert create_calendar.fetch_lesson_info(4, "manual") == {
+        "chapters": ["Doctrine and Covenants 3", "Doctrine and Covenants 4", "Doctrine and Covenants 5"],
+        "title": "My Work Shall Go Forth",
+        "begin": "January 18 2021",
+        "end": "January 24 2021",
+        "image": "https://example.com/a.png",
+        "url": "https://www.lds.org/study/manual/manual/04?lang=eng",
+    }
+
+
+def test_fetch_lesson_info_missing_page(page):
+    page(status_code=404)
+    assert create_calendar.fetch_lesson_info(4, "manual") is None
+
+
+def test_fetch_lesson_info_unrecognised_title(page):
+    page("Appendix")
+    assert create_calendar.fetch_lesson_info(4, "manual") is None
+
+
+@pytest.mark.parametrize("year, overrides", [
+    (2020, {14: "He Shall Rise with Healing in His Wings",
+            21: "They Were Steadfast and Immovable",
+            35: "Glad Tidings of Great Joy",
+            41: "There Could Not Be a Happier People"}),
+    (2021, {2: "I Saw a Pillar of Light",
+            3: "The Hearts of the Children Shall Turn to Their Fathers",
+            7: "Upon You My Fellow Servants"}),
+])
+def test_main_uses_overrides_and_skips_missing_weeks(monkeypatch, capsys, year, overrides):
+    fetched = []
+
+    def fetch(week, manual):
+        fetched.append(week)
+        return None if week == 50 else {"title": "week %d" % week}
+
+    monkeypatch.setattr(create_calendar, "year", year)
+    monkeypatch.setattr(create_calendar, "lessons", [])
+    monkeypatch.setattr(create_calendar, "fetch_lesson_info", fetch)
+
+    create_calendar.main()
+
+    assert not set(overrides) & set(fetched)
+    assert len(create_calendar.lessons) == 50  # 51 weeks, one missing
+    for week, title in overrides.items():
+        assert create_calendar.lessons[week - 1]["title"] == title
+    printed = capsys.readouterr().out
+    assert json.loads(printed[printed.index("[\n"):])[0] == {"title": "week 1"}

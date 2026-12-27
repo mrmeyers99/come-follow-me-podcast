@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test & coverage
+    runs-on: ubuntu-latest
+    # Matches runtime.txt. setup-python no longer offers 3.6 on current runners.
+    container: python:3.6.14
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      # Fails below the coverage threshold set in setup.cfg.
+      - name: Test
+        run: python -m pytest
