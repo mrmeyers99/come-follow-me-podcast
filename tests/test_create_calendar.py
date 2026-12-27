@@ -9,6 +9,8 @@ import create_calendar
 @pytest.fixture
 def page(monkeypatch):
     """Serve a fake manual page from requests.get."""
+    monkeypatch.setattr(create_calendar, "year", 2021)
+
     def _page(title="", image_id="figure1_img1", status_code=200):
         html = ('<html><head><meta name="title" content="%s"></head>'
                 '<body><img id="%s" src="https://example.com/a.png"></body></html>' % (title, image_id))
@@ -22,6 +24,13 @@ def page(monkeypatch):
     ("1 Nephi 1–3", ["1 Nephi 1", "1 Nephi 2", "1 Nephi 3"]),
     ("Alma 5–6; Mosiah 1", ["Alma 5", "Alma 6", "Mosiah 1"]),
     ("Alma\xa05–6; Mosiah\xa01", ["Alma 5", "Alma 6", "Mosiah 1"]),
+    ("Matthew 13; Luke 8; 13", ["Matthew 13", "Luke 8", "Luke 13"]),
+    ("Joseph Smith—Matthew 1; Matthew 24–25", ["Joseph Smith—Matthew 1", "Matthew 24", "Matthew 25"]),
+    ("Titus; Philemon", ["Titus 1", "Titus 2", "Titus 3", "Philemon 1"]),
+    ("1 and 2 Thessalonians", ["1 Thessalonians %d" % n for n in range(1, 6)]
+     + ["2 Thessalonians %d" % n for n in range(1, 4)]),
+    ("1–3 John; Jude", ["1 John %d" % n for n in range(1, 6)] + ["2 John 1", "3 John 1", "Jude 1"]),
+    ("Easter Week", ["Living Christ"]),
     ("Enos–Words of Mormon", ["Enos 1", "Jarom 1", "Omni 1", "Words of Mormon 1"]),
 ])
 def test_split_chapters(text, expected):
@@ -38,7 +47,7 @@ def test_fetch_lesson_info(page, image_id):
         "begin": "January 18 2021",
         "end": "January 24 2021",
         "image": "https://example.com/a.png",
-        "url": "https://www.lds.org/study/manual/manual/04?lang=eng",
+        "url": "https://www.churchofjesuschrist.org/study/manual/manual/04?lang=eng",
     }
 
 
@@ -50,6 +59,16 @@ def test_fetch_lesson_info_missing_page(page):
 def test_fetch_lesson_info_unrecognised_title(page):
     page("Appendix")
     assert create_calendar.fetch_lesson_info(4, "manual") is None
+
+
+def test_fetch_lesson_info_title_before_chapters(page):
+    page("July 26–31. “Be of Good Cheer … : Thou Hast Testified of Me”: Acts 27–28", image_id="other")
+
+    lesson = create_calendar.fetch_lesson_info(31, "manual")
+
+    assert lesson["title"] == "Be of Good Cheer … : Thou Hast Testified of Me"
+    assert lesson["chapters"] == ["Acts 27", "Acts 28"]
+    assert lesson["image"] is None
 
 
 @pytest.mark.parametrize("year, overrides", [
@@ -75,7 +94,7 @@ def test_main_uses_overrides_and_skips_missing_weeks(monkeypatch, capsys, year, 
     create_calendar.main()
 
     assert not set(overrides) & set(fetched)
-    assert len(create_calendar.lessons) == 50  # 51 weeks, one missing
+    assert len(create_calendar.lessons) == 51  # 52 weeks, one missing
     for week, title in overrides.items():
         assert create_calendar.lessons[week - 1]["title"] == title
     printed = capsys.readouterr().out
