@@ -1,0 +1,101 @@
+import json
+from datetime import datetime
+
+import pytest
+from lxml import etree
+
+from app import app, routes
+
+
+class FrozenDatetime(datetime):
+    current = None
+
+    @classmethod
+    def now(cls, tz=None):
+        return cls.current
+
+    @classmethod
+    def today(cls):
+        return cls.current
+
+
+@pytest.fixture
+def client():
+    return app.test_client()
+
+
+@pytest.fixture
+def freeze(monkeypatch):
+    def _freeze(*args):
+        monkeypatch.setattr(FrozenDatetime, "current", datetime(*args))
+        monkeypatch.setattr(routes, "datetime", FrozenDatetime)
+    return _freeze
+
+
+@pytest.fixture
+def seven_chapter_lesson(monkeypatch):
+    lesson = {
+        "title": "Lesson",
+        "start_date": datetime(2021, 1, 4),
+        "end_date": datetime(2021, 1, 10),
+        "url": "https://example.com/lesson",
+        "chapters": [{"name": "Chapter %d" % n, "url": "https://example.com/%d.mp3?a=1&b=2" % n}
+                     for n in range(1, 8)],
+    }
+    monkeypatch.setattr(routes.Client, "get_lesson_for_date", lambda self, date: lesson)
+
+
+def items(response):
+    assert response.status_code == 200
+    assert response.mimetype == "text/xml"
+    return etree.fromstring(response.data).findall("channel/item")
+
+
+def test_weekly_feed_spreads_all_chapters_over_five_days(client, freeze, seven_chapter_lesson):
+    freeze(2021, 1, 4, 12)
+
+    feed = items(client.get("/?weekly=true"))
+
+    assert [i.findtext("title") for i in feed] == [
+        "Lesson - Chapter %d" % n for n in range(1, 8)]
+    days = [i.findtext("pubDate").split(" ")[1] for i in feed]
+    assert days == ["04", "04", "05", "05", "06", "07", "08"]
+
+
+def test_daily_feed_only_has_chapters_due_so_far(client, freeze, seven_chapter_lesson):
+    freeze(2021, 1, 5, 12)
+
+    assert len(items(client.get("/index"))) == 4
+
+
+def test_feed_escapes_enclosure_url(client, freeze, seven_chapter_lesson):
+    freeze(2021, 1, 4, 12)
+
+    item = items(client.get("/"))[0]
+
+    assert item.find("enclosure").get("url") == "https://example.com/1.mp3?a=1&b=2"
+    assert item.findtext("guid") == "https://example.com/1.mp3?a=1&b=2"
+
+
+def test_feed_with_real_calendar(client, freeze):
+    freeze(2021, 1, 24, 12)
+
+    assert [i.findtext("title") for i in items(client.get("/"))] == [
+        "My Work Shall Go Forth - Doctrine and Covenants 3",
+        "My Work Shall Go Forth - Doctrine and Covenants 4",
+        "My Work Shall Go Forth - Doctrine and Covenants 5",
+    ]
+
+
+def test_urls_returns_book_urls(client):
+    with open("book_urls.json") as f:
+        assert json.loads(client.get("/urls").data) == json.load(f)
+
+
+def test_current_lesson_redirects_to_lesson(client, freeze, seven_chapter_lesson):
+    freeze(2021, 1, 4, 12)
+
+    response = client.get("/currentLesson")
+
+    assert response.status_code == 302
+    assert response.headers["Location"] == "https://example.com/lesson"
