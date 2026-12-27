@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Come, Follow Me scripture podcast</title>
+<meta name="description" content="Listen to each week's Come, Follow Me scripture chapters in your podcast app.">
+<link rel="alternate" type="application/rss+xml" title="Come Follow Me Scriptures" href="{{ url_for('feed') }}">
+<style>
+  :root {
+    color-scheme: dark;
+    --night: #12133a;
+    --panel: #1e1d50;
+    --line: #4a4687;
+    --control: #8d88cf;
+    --text: #f4f0ff;
+    --muted: #c5c0e6;
+    --star: #ffe3a3;
+    --serif: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--night);
+    color: var(--text);
+    font: 1.0625rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 46rem; margin: 0 auto; padding: 0 1.25rem; }
+  header {
+    background: linear-gradient(#12133a, #2b2768 45%, #8a578f);
+    position: relative;
+    overflow: hidden;
+  }
+  header .wrap { position: relative; padding-top: 4rem; padding-bottom: 9rem; }
+  .hills { position: absolute; inset: auto 0 -1px; width: 100%; height: 7rem; }
+  .star { position: absolute; top: 2.5rem; right: 1.25rem; width: 5.5rem; height: 10rem; fill: #fff6dc; }
+  h1, h2 { font-family: var(--serif); font-weight: 600; line-height: 1.15; text-wrap: balance; }
+  h1 { font-size: clamp(2.1rem, 7vw, 3.25rem); margin: 0 0 1rem; max-width: 11em; padding-right: 5rem; }
+  h2 { font-size: 1.5rem; margin: 0 0 1rem; }
+  header p { margin: 0; max-width: 30em; font-size: 1.125rem; }
+  section { margin: 2.75rem 0; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { padding: 0; font: 600 1.5rem/1.15 var(--serif); margin-bottom: 1rem; }
+  .choices { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+  .choice {
+    display: grid; grid-template-columns: auto 1fr; gap: .25rem .75rem;
+    padding: 1rem; border: 1px solid var(--control); border-radius: .5rem; cursor: pointer;
+  }
+  .choice:has(:checked) { background: var(--panel); border-color: var(--star); box-shadow: inset 0 0 0 1px var(--star); }
+  .choice input { width: 1.15rem; height: 1.15rem; margin: .25rem 0 0; accent-color: var(--star); }
+  .choice strong { font-weight: 600; }
+  .choice span { grid-column: 2; color: var(--muted); font-size: 1rem; }
+  :focus-visible { outline: 3px solid var(--star); outline-offset: 3px; }
+  .preview { margin-top: 1.5rem; }
+  .preview p { margin: 0 0 .75rem; color: var(--muted); }
+  .preview b { color: var(--text); font-weight: 600; }
+  .week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); }
+  .week > li { padding: .6rem .5rem .6rem 0; min-width: 0; }
+  .day { color: var(--muted); font-size: .9375rem; }
+  .week ul { list-style: none; margin: .25rem 0 0; padding: 0; color: var(--star); font-size: 1rem; line-height: 1.4; }
+  .week ul li + li { margin-top: .3rem; }
+  .address { display: flex; gap: .5rem; }
+  .address input {
+    flex: 1; min-width: 0; padding: .75rem .875rem; font: 1rem ui-monospace, Menlo, Consolas, monospace;
+    color: var(--text); background: #0b0c28; border: 1px solid var(--control); border-radius: .5rem;
+  }
+  button, .button {
+    font: inherit; font-weight: 600; font-size: 1rem; padding: .7rem 1.1rem; border-radius: .5rem;
+    border: 1px solid var(--star); cursor: pointer; text-decoration: none; display: inline-block;
+  }
+  button { background: var(--star); color: #1b1840; min-width: 6.5rem; }
+  .button { color: var(--star); background: none; }
+  button:hover { background: #fff0cb; }
+  .button:hover { background: var(--panel); }
+  .open { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+  .status { min-height: 1.55em; margin: .5rem 0 0; color: var(--muted); }
+  dl { margin: 0; border-top: 1px solid var(--line); }
+  dl div { padding: .8rem 0; border-bottom: 1px solid var(--line); display: grid; gap: 0 1rem; grid-template-columns: 11rem 1fr; }
+  dt { font-weight: 600; }
+  dd { margin: 0; color: var(--muted); }
+  a { color: var(--star); }
+  footer { padding: 0 0 3rem; color: var(--muted); font-size: 1rem; }
+  @media (max-width: 34rem) {
+    header .wrap { padding-top: 2.5rem; }
+    .star { width: 4rem; height: 7.5rem; top: 2rem; }
+    .week { grid-template-columns: 1fr; }
+    .week > li { display: grid; grid-template-columns: 6.5rem 1fr; border-bottom: 1px solid var(--line); }
+    .week ul { margin: 0; }
+    .address { flex-direction: column; }
+    dl div { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <svg class="hills" viewBox="0 0 1200 112" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#4b4080" d="M0 44C200 20 380 60 600 44S1000 14 1200 40V112H0Z"/>
+    <path fill="#2f2a63" d="M0 72C240 40 420 92 680 70S1060 48 1200 74V112H0Z"/>
+    <path fill="#12133a" d="M0 98C300 78 620 108 1200 90V112H0Z"/>
+  </svg>
+  <div class="wrap">
+    <svg class="star" viewBox="0 0 88 160" aria-hidden="true">
+      <path d="M44 0 47 60 60 51 51 64 88 68 51 72 60 85 47 76 44 160 41 76 28 85 37 72 0 68 37 64 28 51 41 60Z"/>
+    </svg>
+    <h1>Come, Follow Me scripture podcast</h1>
+    <p>Each week’s assigned scripture chapters, read aloud in the podcast app you already use.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <fieldset>
+      <legend>When do you want new chapters?</legend>
+      <div class="choices">
+        <label class="choice">
+          <input type="radio" name="release" value="{{ url_for('feed') }}" checked>
+          <strong>A little each weekday</strong>
+          <span>The week’s chapters are spread from Monday to Friday.</span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="release" value="{{ url_for('feed', weekly='true') }}">
+          <strong>All at once</strong>
+          <span>The whole week’s chapters arrive on Monday.</span>
+        </label>
+      </div>
+    </fieldset>
+    <div class="preview" id="preview" hidden>
+      <p>This week: <b id="lesson"></b></p>
+      <ol class="week" id="week"></ol>
+    </div>
+  </section>
+
+  <section>
+    <h2><label for="address">Your podcast address</label></h2>
+    <noscript><p>Copy the link you want:
+      <a href="{{ url_for('feed') }}">a little each weekday</a> or
+      <a href="{{ url_for('feed', weekly='true') }}">all at once</a>.</p></noscript>
+    <div id="builder" hidden>
+      <div class="address">
+        <input id="address" type="text" readonly>
+        <button type="button" id="copy">Copy</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+      <div class="open">
+        <a class="button" id="apple">Open in Apple Podcasts</a>
+        <a class="button" id="overcast">Open in Overcast</a>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Add it to your app</h2>
+    <dl>
+      <div><dt>Apple Podcasts</dt><dd>On iPhone, go to Library, open the ••• menu and choose Follow a Show by URL. On a Mac, it’s in the File menu.</dd></div>
+      <div><dt>Overcast</dt><dd>Tap Search, then Add URL.</dd></div>
+      <div><dt>Pocket Casts</dt><dd>Paste the address into the search bar.</dd></div>
+      <div><dt>YouTube Music</dt><dd>Go to Library, then Podcasts, tap Add podcast and choose Add a podcast by RSS feed.</dd></div>
+    </dl>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p><a href="{{ url_for('current_lesson') }}">Read this week’s lesson</a> in the manual.</p>
+  <p>This is an unofficial podcast. The recordings come from The Church of Jesus Christ of Latter-day Saints, which doesn’t run or endorse this site.</p>
+</footer>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const DAYS = {Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday'};
+  let episodes = [];
+
+  function chosen() {
+    return document.querySelector('input[name=release]:checked');
+  }
+
+  function drawWeek() {
+    const allAtOnce = chosen().value.includes('weekly=true');
+    $('week').replaceChildren(...Object.keys(DAYS).map(day => {
+      const cell = document.createElement('li');
+      const name = document.createElement('span');
+      name.className = 'day';
+      name.textContent = DAYS[day];
+      const list = document.createElement('ul');
+      for (const episode of episodes) {
+        if ((allAtOnce ? 'Mon' : episode.day) === day) {
+          const item = document.createElement('li');
+          item.textContent = episode.chapter;
+          list.append(item);
+        }
+      }
+      cell.append(name, list);
+      return cell;
+    }));
+  }
+
+  function update() {
+    // Built in the browser because the app sees http, not https, behind the host's proxy.
+    const url = new URL(chosen().value, location.href).href;
+    $('address').value = url;
+    $('apple').href = url.replace(/^https?:/, 'podcast:');
+    $('overcast').href = 'overcast://x-callback-url/add?url=' + encodeURIComponent(url);
+    $('status').textContent = '';
+    drawWeek();
+  }
+
+  async function loadWeek() {
+    // The weekly feed always lists every chapter, each dated with its weekday.
+    const response = await fetch('{{ url_for("feed", weekly="true") }}');
+    if (!response.ok) return;
+    const feed = new DOMParser().parseFromString(await response.text(), 'text/xml');
+    const items = [...feed.querySelectorAll('item')];
+    if (!items.length) return;
+    const split = items.map(item => {
+      const title = item.querySelector('title').textContent;
+      const at = title.lastIndexOf(' - ');
+      return {
+        lesson: title.slice(0, at),
+        chapter: title.slice(at + 3),
+        day: item.querySelector('pubDate').textContent.slice(0, 3),
+      };
+    });
+    episodes = split;
+    $('lesson').textContent = split[0].lesson;
+    drawWeek();
+    $('preview').hidden = false;
+  }
+
+  $('copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText($('address').value);
+      $('status').textContent = 'Copied. Now paste it into your podcast app.';
+    } catch {
+      $('address').select();
+      $('status').textContent = 'The address is selected. Copy it from here.';
+    }
+  });
+  document.querySelectorAll('input[name=release]').forEach(input => input.addEventListener('change', update));
+  $('builder').hidden = false;
+  update();
+  loadWeek().catch(() => {});  // The preview is optional.
+</script>
+</body>
+</html>

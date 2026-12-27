@@ -51,10 +51,20 @@ def items(response):
     return etree.fromstring(response.data).findall("channel/item")
 
 
+def test_landing_page_links_to_both_feeds(client):
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert response.mimetype == "text/html"
+    page = etree.HTML(response.data)
+    assert page.xpath("//link[@type='application/rss+xml']/@href") == ["/feed"]
+    assert page.xpath("//input[@name='release']/@value") == ["/feed", "/feed?weekly=true"]
+
+
 def test_weekly_feed_spreads_all_chapters_over_five_days(client, freeze, seven_chapter_lesson):
     freeze(2021, 1, 4, 12)
 
-    feed = items(client.get("/?weekly=true"))
+    feed = items(client.get("/feed?weekly=true"))
 
     assert [i.findtext("title") for i in feed] == [
         "Lesson - Chapter %d" % n for n in range(1, 8)]
@@ -65,7 +75,7 @@ def test_weekly_feed_spreads_all_chapters_over_five_days(client, freeze, seven_c
 def test_daily_feed_only_has_chapters_due_so_far(client, freeze, seven_chapter_lesson):
     freeze(2021, 1, 5, 12)
 
-    assert len(items(client.get("/index"))) == 4
+    assert len(items(client.get("/feed"))) == 4
 
 
 @pytest.mark.parametrize("value, count", [
@@ -73,13 +83,13 @@ def test_daily_feed_only_has_chapters_due_so_far(client, freeze, seven_chapter_l
 def test_weekly_flag(client, freeze, seven_chapter_lesson, value, count):
     freeze(2021, 1, 4, 12)
 
-    assert len(items(client.get("/?weekly=" + value))) == count
+    assert len(items(client.get("/feed?weekly=" + value))) == count
 
 
 def test_feed_escapes_enclosure_url(client, freeze, seven_chapter_lesson):
     freeze(2021, 1, 4, 12)
 
-    item = items(client.get("/"))[0]
+    item = items(client.get("/feed"))[0]
 
     assert item.find("enclosure").get("url") == "https://example.com/1.mp3?a=1&b=2"
     # The lesson date keeps a chapter that is read again later from looking like an old episode.
@@ -89,7 +99,7 @@ def test_feed_escapes_enclosure_url(client, freeze, seven_chapter_lesson):
 def test_feed_with_real_calendar(client, freeze):
     freeze(2021, 1, 24, 12)
 
-    assert [i.findtext("title") for i in items(client.get("/"))] == [
+    assert [i.findtext("title") for i in items(client.get("/feed"))] == [
         "My Work Shall Go Forth - Doctrine and Covenants 3",
         "My Work Shall Go Forth - Doctrine and Covenants 4",
         "My Work Shall Go Forth - Doctrine and Covenants 5",
@@ -113,7 +123,7 @@ def test_current_lesson_redirects_to_lesson(client, freeze, seven_chapter_lesson
 def test_feed_is_empty_when_there_is_no_lesson(client, freeze):
     freeze(2019, 1, 1, 12)
 
-    assert items(client.get("/")) == []
+    assert items(client.get("/feed")) == []
 
 
 def test_current_lesson_is_not_found_when_there_is_no_lesson(client, freeze):

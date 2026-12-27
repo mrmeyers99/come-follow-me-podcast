@@ -20,7 +20,8 @@ Run everything from the repo root, because the code opens its JSON files by rela
 - `calendar.json`: one entry per weekly lesson, in date order. `begin` and `end` are inclusive and look like `January 4 2027`; lessons run Monday to Sunday. `url` is the lesson's manual page. `image` is not used by the app.
 - `book_urls.json`: chapter name to a list of MP3 links. Every name in a lesson's `chapters` must be a key here, spelled exactly the same (`Joseph Smith—Matthew 1` has an em dash).
 - `app/client.py`: finds the lesson for a date and joins the two files.
-- `app/routes.py`: `/` is the feed, `/currentLesson` redirects to the manual page, and `/urls` returns `book_urls.json`. The feed spreads a lesson's chapters over five days and shows only those due so far; `?weekly=true` shows the whole week.
+- `app/routes.py`: `/` is the landing page, `/feed` is the feed, `/currentLesson` redirects to the manual page, and `/urls` returns `book_urls.json`. The feed spreads a lesson's chapters over five days and shows only those due so far; `?weekly=true` shows the whole week.
+- `app/templates/index.html`: the landing page, where people choose feed options and copy the matching feed URL. A new feed option needs a control here. Its week preview reads the feed itself.
 - `create_*_index.py`: print fragments of `book_urls.json`.
 - `parse.py` and `test.py`: obsolete. The tests are in `tests/`.
 
