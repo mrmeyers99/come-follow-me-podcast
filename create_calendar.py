@@ -89,8 +89,9 @@ def fetch_lesson_info(week, manual):
     lesson = {
         'chapters': chapters,
         'title': title,
-        'begin': start_month + " " + start_date + " " + str(year),
-        'end':  end_month if end_month != "" else start_month + " " + end_date + " " + str(year),
+        # The first lesson of a year can start in the last days of the year before.
+        'begin': start_month + " " + start_date + " " + str(year - 1 if (start_month, end_month) == ("December", "January") else year),
+        'end':  (end_month or start_month) + " " + end_date + " " + str(year),
         'image': image,
         'url': url
     }
@@ -147,7 +148,7 @@ def main():
             lesson = {
                 'chapters': ["Doctrine and Covenants 2"],
                 'title': "The Hearts of the Children Shall Turn to Their Fathers",
-                'begin': "January 1 " + str(year),
+                'begin': "January 11 " + str(year),
                 'end':  "January 17 " + str(year),
                 'image': "https://assets.ldscdn.org/67/b5/67b5b9024bb68329b07a9b7eec3af9d78e8d2bcd/oil_painting_michael_malm.jpeg"
             }
