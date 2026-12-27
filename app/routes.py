@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 import json
 
 from app.client import Client, LessonNotFound
-from flask import Response
+from flask import Response, render_template
 from flask_restful import reqparse
 from xml.sax.saxutils import escape
 
@@ -28,8 +28,12 @@ def parse_flag(value):
 
 
 @app.route('/')
-@app.route('/index')
 def index():
+    return render_template('index.html')
+
+
+@app.route('/feed')
+def feed():
     parser = reqparse.RequestParser()
     parser.add_argument('weekly', type=parse_flag, default=False, location='args')
     args = parser.parse_args()
