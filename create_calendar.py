@@ -170,8 +170,9 @@ def main():
                  "title": "I Am He Who Liveth, I Am He Who Was Slain",
                  "begin": "March 29 2021",
                  "end": "April 4 2021",
-                 "image": "https://assets.ldscdn.org/9d/cd/9dcd98c44afd0381f97655de08986f50aa9dd477/jesus_christ_prayer_rock.jpeg"
-             },
+                 "image": "https://assets.ldscdn.org/9d/cd/9dcd98c44afd0381f97655de08986f50aa9dd477/jesus_christ_prayer_rock.jpeg",
+                 "url": "https://www.lds.org/study/manual/come-follow-me-for-individuals-and-families-doctrine-and-covenants-2021/14?lang=eng"
+             }
         else:
             lesson = fetch_lesson_info(week, manual)
 
