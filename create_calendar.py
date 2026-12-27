@@ -109,7 +109,8 @@ def main():
                 'title': "Glad Tidings of Great Joy",
                 'begin': "August 31 " + str(year),
                 'end':  "September 6 " + str(year),
-                'image': "https://assets.ldscdn.org/eb/b2/ebb2f52ceda4db2d4578989c9beda439b0a097be/samuel_the_lamanite_prophesies_friberg.png"
+                'image': "https://assets.ldscdn.org/eb/b2/ebb2f52ceda4db2d4578989c9beda439b0a097be/samuel_the_lamanite_prophesies_friberg.png",
+                'url': "https://www.lds.org/study/manual/come-follow-me-for-individuals-and-families-book-of-mormon-2020/35?lang=eng"
             }
         elif week == 41 and year == 2020:
             lesson = {
@@ -117,7 +118,8 @@ def main():
                 'title': "There Could Not Be a Happier People",
                 'begin': "October 19 " + str(year),
                 'end':  "October 25 " + str(year),
-                'image': "https://assets.ldscdn.org/aa/1c/aa1c2e599c3271e598aa2f3701ff32d7848a6255/christ_prayer_art_lds.png"
+                'image': "https://assets.ldscdn.org/aa/1c/aa1c2e599c3271e598aa2f3701ff32d7848a6255/christ_prayer_art_lds.png",
+                'url': "https://www.lds.org/study/manual/come-follow-me-for-individuals-and-families-book-of-mormon-2020/41?lang=eng"
             }
         elif week == 21 and year == 2020:
             lesson = {
@@ -125,7 +127,8 @@ def main():
                 'title': "They Were Steadfast and Immovable",
                 'begin': "May 25 " + str(year),
                 'end':  "May 31 " + str(year),
-                'image': "https://assets.ldscdn.org/e5/6e/e56e47a9820de4fbdbdd9eaa12808c02f5f518dd/alma_younger_talking_men_mormon.png"
+                'image': "https://assets.ldscdn.org/e5/6e/e56e47a9820de4fbdbdd9eaa12808c02f5f518dd/alma_younger_talking_men_mormon.png",
+                'url': "https://www.lds.org/study/manual/come-follow-me-for-individuals-and-families-book-of-mormon-2020/21?lang=eng"
             }
         elif week == 14 and year == 2020:
             lesson = {
@@ -133,7 +136,8 @@ def main():
                 'title': "He Shall Rise with Healing in His Wings",
                 'begin': "March 30 " + str(year),
                 'end':  "April 12 " + str(year),
-                'image': "https://assets.ldscdn.org/56/79/56797719a7244fdf4e6ce1d788712c2e95b72907/christ_risen_apostles.png"
+                'image': "https://assets.ldscdn.org/56/79/56797719a7244fdf4e6ce1d788712c2e95b72907/christ_risen_apostles.png",
+                'url': "https://www.lds.org/study/manual/come-follow-me-for-individuals-and-families-book-of-mormon-2020/14?lang=eng"
             }
         elif week == 2 and year == 2021:
             lesson = {
@@ -141,7 +145,8 @@ def main():
                 'title': "I Saw a Pillar of Light",
                 'begin': "January 4 " + str(year),
                 'end':  "January 10 " + str(year),
-                'image': "https://assets.ldscdn.org/db/82/db82cb1b5f5ca7536cb9602a7acb3c1e448c36a2/olsen_grove_sacred_lds_mormon.jpeg"
+                'image': "https://assets.ldscdn.org/db/82/db82cb1b5f5ca7536cb9602a7acb3c1e448c36a2/olsen_grove_sacred_lds_mormon.jpeg",
+                'url': "https://www.lds.org/study/manual/come-follow-me-for-individuals-and-families-doctrine-and-covenants-2021/02?lang=eng"
             }
         elif week == 3 and year == 2021:
             lesson = {
@@ -149,7 +154,8 @@ def main():
                 'title': "The Hearts of the Children Shall Turn to Their Fathers",
                 'begin': "January 1 " + str(year),
                 'end':  "January 17 " + str(year),
-                'image': "https://assets.ldscdn.org/67/b5/67b5b9024bb68329b07a9b7eec3af9d78e8d2bcd/oil_painting_michael_malm.jpeg"
+                'image': "https://assets.ldscdn.org/67/b5/67b5b9024bb68329b07a9b7eec3af9d78e8d2bcd/oil_painting_michael_malm.jpeg",
+                'url': "https://www.lds.org/study/manual/come-follow-me-for-individuals-and-families-doctrine-and-covenants-2021/03?lang=eng"
             }
         elif week == 7 and year == 2021:
             lesson =   {
@@ -160,7 +166,8 @@ def main():
                "title": "Upon You My Fellow Servants",
                "begin": "February 8 2021",
                "end": "February 14 2021",
-               "image": "https://assets.ldscdn.org/13/fe/13fe00dc1d2cf16cd4510b7f909b0429d407bb5a/joseph_baptizes_oliver_cowdery_parson.jpeg"
+               "image": "https://assets.ldscdn.org/13/fe/13fe00dc1d2cf16cd4510b7f909b0429d407bb5a/joseph_baptizes_oliver_cowdery_parson.jpeg",
+               "url": "https://www.lds.org/study/manual/come-follow-me-for-individuals-and-families-doctrine-and-covenants-2021/07?lang=eng"
            }
         elif week == 14 and year == 2021:
             lesson =     {
