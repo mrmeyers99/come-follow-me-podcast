@@ -76,8 +76,8 @@ def test_landing_page_has_a_sample_of_each_voice(client):
         CHURCH + "2015-11-0690-john-01-male-voice-64k-eng.mp3?download=true",
         CHURCH + "2015-11-0690-john-01-female-voice-64k-eng.mp3?download=true",
         "https://archive.org/download/kjvaudio/43_John_001.mp3"]
-    # The Church's recordings are introduced by the other voice, so their samples start later.
-    assert page.xpath("//button/@data-start") == ["24", "27", "0"]
+    # Each sample skips the introduction.
+    assert page.xpath("//button/@data-start") == ["24", "27", "6"]
 
 
 def test_landing_page_shows_the_wagner_notice(client):

@@ -19,9 +19,9 @@ ARTWORK_URL = 'https://raw.githubusercontent.com/mrmeyers99/come-follow-me-podca
 
 # The landing page plays part of this chapter in each voice.
 SAMPLE_CHAPTER = 'John 1'
-# The Church's male recording is introduced by a woman and the female one by a man, so skip the introduction.
+# The Church's male recording is introduced by a woman and the female one by a man, so the samples skip the introductions.
 # These are the seconds where the chapter itself begins; they change with SAMPLE_CHAPTER.
-SAMPLE_STARTS = {'male': 24, 'female': 27, 'wagner': 0}
+SAMPLE_STARTS = {'male': 24, 'female': 27, 'wagner': 6}
 
 
 def artwork_url(lesson):
