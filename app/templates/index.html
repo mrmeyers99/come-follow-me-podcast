@@ -146,7 +146,7 @@
             <strong id="male-name">Male voice</strong>
             <span>The Church’s recording.</span>
           </label>
-          <button type="button" class="sample" id="male-sample" aria-labelledby="male-sample male-name" data-src="{{ samples.male }}" hidden>Play sample</button>
+          <button type="button" class="sample" id="male-sample" aria-labelledby="male-sample male-name" data-src="{{ samples.male }}" data-start="{{ church_sample_start }}" hidden>Play sample</button>
         </div>
         <div>
           <label class="choice">
@@ -154,7 +154,7 @@
             <strong id="female-name">Female voice</strong>
             <span>The Church’s recording.</span>
           </label>
-          <button type="button" class="sample" id="female-sample" aria-labelledby="female-sample female-name" data-src="{{ samples.female }}" hidden>Play sample</button>
+          <button type="button" class="sample" id="female-sample" aria-labelledby="female-sample female-name" data-src="{{ samples.female }}" data-start="{{ church_sample_start }}" hidden>Play sample</button>
         </div>
         <div>
           <label class="choice">
@@ -162,7 +162,7 @@
             <strong id="wagner-name">Rev. Dan Wagner</strong>
             <span>A 1999 recording of the King James Bible.</span>
           </label>
-          <button type="button" class="sample" id="wagner-sample" aria-labelledby="wagner-sample wagner-name" data-src="{{ samples.wagner }}" hidden>Play sample</button>
+          <button type="button" class="sample" id="wagner-sample" aria-labelledby="wagner-sample wagner-name" data-src="{{ samples.wagner }}" data-start="0" hidden>Play sample</button>
         </div>
       </div>
     </fieldset>
@@ -297,7 +297,7 @@
     playing = button;
     button.textContent = 'Stop';
     $('sample-status').textContent = '';
-    player.src = button.dataset.src;
+    player.src = button.dataset.src + '#t=' + button.dataset.start;
     try {
       await player.play();
     } catch {
@@ -308,7 +308,7 @@
   }
 
   player.addEventListener('timeupdate', () => {
-    if (player.currentTime >= SAMPLE_SECONDS) stopSample();
+    if (playing && player.currentTime >= Number(playing.dataset.start) + SAMPLE_SECONDS) stopSample();
   });
   player.addEventListener('ended', stopSample);
   for (const button of samples) {
