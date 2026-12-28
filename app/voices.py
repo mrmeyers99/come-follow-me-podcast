@@ -1,5 +1,7 @@
 import re
 
+VOICES = ('male', 'female', 'wagner')
+
 # The order of the New Testament in the archive.org file names, which count from the start of the Bible.
 WAGNER_BOOKS = [
     'Matthew', 'Mark', 'Luke', 'John', 'Acts', 'Romans', '1 Corinthians', '2 Corinthians', 'Galatians',

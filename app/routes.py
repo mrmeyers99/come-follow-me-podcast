@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 import json
 
 from app.client import Client, LessonNotFound
-from app.voices import WAGNER_NOTICE, recording_url
+from app.voices import VOICES, WAGNER_NOTICE, recording_url
 from flask import Response, render_template
 from flask_restful import reqparse
 from xml.sax.saxutils import escape
@@ -16,6 +16,9 @@ from xml.sax.saxutils import escape
 
 # GitHub serves the artwork because the free Render service sleeps when idle.
 ARTWORK_URL = 'https://raw.githubusercontent.com/mrmeyers99/come-follow-me-podcast/main/'
+
+# The landing page plays the start of this chapter in each voice.
+SAMPLE_CHAPTER = 'John 1'
 
 
 def artwork_url(lesson):
@@ -30,14 +33,16 @@ def parse_flag(value):
 
 @app.route('/')
 def index():
-    return render_template('index.html', wagner_notice=WAGNER_NOTICE)
+    church_url = json.load(open("book_urls.json"))[SAMPLE_CHAPTER][0]
+    samples = {voice: recording_url(SAMPLE_CHAPTER, church_url, voice) for voice in VOICES}
+    return render_template('index.html', wagner_notice=WAGNER_NOTICE, samples=samples)
 
 
 @app.route('/feed')
 def feed():
     parser = reqparse.RequestParser()
     parser.add_argument('weekly', type=parse_flag, default=False, location='args')
-    parser.add_argument('voice', choices=('male', 'female', 'wagner'), default='male', location='args')
+    parser.add_argument('voice', choices=VOICES, default='male', location='args')
     args = parser.parse_args()
 
     client = Client()

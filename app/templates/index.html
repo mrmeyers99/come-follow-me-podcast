@@ -52,6 +52,9 @@
   .choice strong { font-weight: 600; }
   .choice span { grid-column: 2; color: var(--muted); font-size: 1rem; }
   :focus-visible { outline: 3px solid var(--star); outline-offset: 3px; }
+  .choices:has(.sample) { row-gap: 1.25rem; }
+  .sample { margin-top: .5rem; padding: .45rem .9rem; color: var(--star); background: none; }
+  .sample:hover { background: var(--panel); }
   .notice { margin-top: 1.25rem; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--muted); font-size: 1rem; }
   .notice p { margin: 0 0 .75rem; white-space: pre-line; overflow-wrap: anywhere; }
   .preview { margin-top: 1.5rem; }
@@ -137,23 +140,33 @@
     <fieldset>
       <legend>Who should read to you?</legend>
       <div class="choices">
-        <label class="choice">
-          <input type="radio" name="voice" value="" checked>
-          <strong>Male voice</strong>
-          <span>The Church’s recording.</span>
-        </label>
-        <label class="choice">
-          <input type="radio" name="voice" value="female">
-          <strong>Female voice</strong>
-          <span>The Church’s recording.</span>
-        </label>
-        <label class="choice">
-          <input type="radio" name="voice" value="wagner">
-          <strong>Rev. Dan Wagner</strong>
-          <span>A 1999 recording of the King James Bible.</span>
-        </label>
+        <div>
+          <label class="choice">
+            <input type="radio" name="voice" value="" checked>
+            <strong id="male-name">Male voice</strong>
+            <span>The Church’s recording.</span>
+          </label>
+          <button type="button" class="sample" id="male-sample" aria-labelledby="male-sample male-name" data-src="{{ samples.male }}" hidden>Play sample</button>
+        </div>
+        <div>
+          <label class="choice">
+            <input type="radio" name="voice" value="female">
+            <strong id="female-name">Female voice</strong>
+            <span>The Church’s recording.</span>
+          </label>
+          <button type="button" class="sample" id="female-sample" aria-labelledby="female-sample female-name" data-src="{{ samples.female }}" hidden>Play sample</button>
+        </div>
+        <div>
+          <label class="choice">
+            <input type="radio" name="voice" value="wagner">
+            <strong id="wagner-name">Rev. Dan Wagner</strong>
+            <span>A 1999 recording of the King James Bible.</span>
+          </label>
+          <button type="button" class="sample" id="wagner-sample" aria-labelledby="wagner-sample wagner-name" data-src="{{ samples.wagner }}" hidden>Play sample</button>
+        </div>
       </div>
     </fieldset>
+    <p class="status" id="sample-status" role="status"></p>
     <!-- Visible without JavaScript, because the links below include this recording. -->
     <div class="notice" id="wagner-notice">
       <p>Rev. Wagner didn’t record Joseph Smith—Matthew or “The Living Christ,” so those use the Church’s recordings.</p>
@@ -266,6 +279,41 @@
     $('lesson').textContent = split[0].lesson;
     drawWeek();
     $('preview').hidden = false;
+  }
+
+  const SAMPLE_SECONDS = 20;
+  const samples = [...document.querySelectorAll('.sample')];
+  const player = new Audio();
+  let playing = null;
+
+  function stopSample() {
+    player.pause();
+    if (playing) playing.textContent = 'Play sample';
+    playing = null;
+  }
+
+  async function playSample(button) {
+    stopSample();
+    playing = button;
+    button.textContent = 'Stop';
+    $('sample-status').textContent = '';
+    player.src = button.dataset.src;
+    try {
+      await player.play();
+    } catch {
+      if (playing !== button) return;  // Stopped, or another sample was started, while this one loaded.
+      stopSample();
+      $('sample-status').textContent = 'That sample didn’t play. Please try again later.';
+    }
+  }
+
+  player.addEventListener('timeupdate', () => {
+    if (player.currentTime >= SAMPLE_SECONDS) stopSample();
+  });
+  player.addEventListener('ended', stopSample);
+  for (const button of samples) {
+    button.addEventListener('click', () => button === playing ? stopSample() : playSample(button));
+    button.hidden = false;
   }
 
   $('copy').addEventListener('click', async () => {
