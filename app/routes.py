@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 import json
 
 from app.client import Client, LessonNotFound
+from app.voices import VOICES, WAGNER_NOTICE, recording_url
 from flask import Response, render_template
 from flask_restful import reqparse
 from xml.sax.saxutils import escape
@@ -15,6 +16,9 @@ from xml.sax.saxutils import escape
 
 # GitHub serves the artwork because the free Render service sleeps when idle.
 ARTWORK_URL = 'https://raw.githubusercontent.com/mrmeyers99/come-follow-me-podcast/main/'
+
+# The landing page plays the start of this chapter in each voice.
+SAMPLE_CHAPTER = 'John 1'
 
 
 def artwork_url(lesson):
@@ -29,13 +33,16 @@ def parse_flag(value):
 
 @app.route('/')
 def index():
-    return render_template('index.html')
+    church_url = json.load(open("book_urls.json"))[SAMPLE_CHAPTER][0]
+    samples = {voice: recording_url(SAMPLE_CHAPTER, church_url, voice) for voice in VOICES}
+    return render_template('index.html', wagner_notice=WAGNER_NOTICE, samples=samples)
 
 
 @app.route('/feed')
 def feed():
     parser = reqparse.RequestParser()
     parser.add_argument('weekly', type=parse_flag, default=False, location='args')
+    parser.add_argument('voice', choices=VOICES, default='male', location='args')
     args = parser.parse_args()
 
     client = Client()
@@ -44,6 +51,8 @@ def feed():
     except LessonNotFound:
         # Podcast apps handle an empty feed better than an error.
         lesson = {'title': '', 'start_date': datetime.today(), 'chapters': []}
+
+    description = escape(WAGNER_NOTICE) if args['voice'] == 'wagner' else ''
 
     info = """<?xml version="1.0" encoding="utf-8"?>
 <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:itunesu="http://www.itunesu.com/feed" version="2.0">
@@ -71,7 +80,7 @@ def feed():
 <atom:link href="http://www.YourSite.com/feed.xml" rel="self" type="application/rss+xml" />
 <title>Come Follow Me Scriptures</title>
 <itunes:author></itunes:author>
-<description></description>
+<description>""" + description + """</description>
 <itunes:summary></itunes:summary>
 <itunes:subtitle></itunes:subtitle>"""
 
@@ -88,6 +97,7 @@ def feed():
         if not args['weekly'] and chapter_date > datetime.now():
             break
 
+        url = escape(recording_url(chapters[index]['name'], chapters[index]['url'], args['voice']))
         info += """
 <item>
   <title>""" + lesson['title'] + ' - ' + chapters[index]['name'] + """</title>
@@ -96,8 +106,8 @@ def feed():
   <itunes:subtitle></itunes:subtitle>
   <itunesu:category itunesu:code="112" />
   <itunes:explicit>no</itunes:explicit>""" + image + """
-  <enclosure url=\"""" + escape(chapters[index]['url']) + """\" type="audio/mpeg" />
-  <guid>""" + escape(chapters[index]['url']) + lesson['start_date'].strftime('#%Y-%m-%d') + """</guid>
+  <enclosure url=\"""" + url + """\" type="audio/mpeg" />
+  <guid>""" + url + lesson['start_date'].strftime('#%Y-%m-%d') + """</guid>
   <pubDate>""" + chapter_date.strftime('%a, %d %b %Y %H:%M:%S EST') + """</pubDate>
 </item>"""
         count += 1

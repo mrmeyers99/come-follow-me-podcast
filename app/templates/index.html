@@ -52,6 +52,11 @@
   .choice strong { font-weight: 600; }
   .choice span { grid-column: 2; color: var(--muted); font-size: 1rem; }
   :focus-visible { outline: 3px solid var(--star); outline-offset: 3px; }
+  .choices:has(.sample) { row-gap: 1.25rem; }
+  .sample { margin-top: .5rem; padding: .45rem .9rem; color: var(--star); background: none; }
+  .sample:hover { background: var(--panel); }
+  .notice { margin-top: 1.25rem; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--muted); font-size: 1rem; }
+  .notice p { margin: 0 0 .75rem; white-space: pre-line; overflow-wrap: anywhere; }
   .preview { margin-top: 1.5rem; }
   .preview p { margin: 0 0 .75rem; color: var(--muted); }
   .preview b { color: var(--text); font-weight: 600; }
@@ -114,12 +119,12 @@
       <legend>When do you want new chapters?</legend>
       <div class="choices">
         <label class="choice">
-          <input type="radio" name="release" value="{{ url_for('feed') }}" checked>
+          <input type="radio" name="weekly" value="" checked>
           <strong>A little each weekday</strong>
           <span>The week’s chapters are spread from Monday to Friday.</span>
         </label>
         <label class="choice">
-          <input type="radio" name="release" value="{{ url_for('feed', weekly='true') }}">
+          <input type="radio" name="weekly" value="true">
           <strong>All at once</strong>
           <span>The whole week’s chapters arrive on Monday.</span>
         </label>
@@ -132,10 +137,55 @@
   </section>
 
   <section>
+    <fieldset>
+      <legend>Who should read to you?</legend>
+      <div class="choices">
+        <div>
+          <label class="choice">
+            <input type="radio" name="voice" value="" checked>
+            <strong id="male-name">Male voice</strong>
+            <span>The Church’s recording.</span>
+          </label>
+          <button type="button" class="sample" id="male-sample" aria-labelledby="male-sample male-name" data-src="{{ samples.male }}" hidden>Play sample</button>
+        </div>
+        <div>
+          <label class="choice">
+            <input type="radio" name="voice" value="female">
+            <strong id="female-name">Female voice</strong>
+            <span>The Church’s recording.</span>
+          </label>
+          <button type="button" class="sample" id="female-sample" aria-labelledby="female-sample female-name" data-src="{{ samples.female }}" hidden>Play sample</button>
+        </div>
+        <div>
+          <label class="choice">
+            <input type="radio" name="voice" value="wagner">
+            <strong id="wagner-name">Rev. Dan Wagner</strong>
+            <span>A 1999 recording of the King James Bible.</span>
+          </label>
+          <button type="button" class="sample" id="wagner-sample" aria-labelledby="wagner-sample wagner-name" data-src="{{ samples.wagner }}" hidden>Play sample</button>
+        </div>
+      </div>
+    </fieldset>
+    <p class="status" id="sample-status" role="status"></p>
+    <!-- Visible without JavaScript, because the links below include this recording. -->
+    <div class="notice" id="wagner-notice">
+      <p>Rev. Wagner didn’t record Joseph Smith—Matthew or “The Living Christ,” so those use the Church’s recordings.</p>
+      <p>{{ wagner_notice|urlize }}</p>
+    </div>
+  </section>
+
+  <section>
     <h2><label for="address">Your podcast address</label></h2>
-    <noscript><p>Copy the link you want:
-      <a href="{{ url_for('feed') }}">a little each weekday</a> or
-      <a href="{{ url_for('feed', weekly='true') }}">all at once</a>.</p></noscript>
+    <noscript>
+      <p>Copy the link you want:</p>
+      <ul>
+        {% for name, voice in [('Male voice', none), ('Female voice', 'female'), ('Rev. Dan Wagner', 'wagner')] %}
+        <li>{{ name }}:
+          <a href="{{ url_for('feed', voice=voice) }}">a little each weekday</a> or
+          <a href="{{ url_for('feed', weekly='true', voice=voice) }}">all at once</a></li>
+        {% endfor %}
+      </ul>
+    </noscript>
     <div id="builder" hidden>
       <div class="address">
         <input id="address" type="text" readonly>
@@ -162,7 +212,7 @@
 
 <footer class="wrap">
   <p><a href="{{ url_for('current_lesson') }}">Read this week’s lesson</a> in the manual.</p>
-  <p>This is an unofficial podcast. The recordings come from The Church of Jesus Christ of Latter-day Saints, which doesn’t run or endorse this site.</p>
+  <p>This is an unofficial podcast. Except for Rev. Dan Wagner’s, the recordings come from The Church of Jesus Christ of Latter-day Saints, which doesn’t run or endorse this site.</p>
 </footer>
 
 <script>
@@ -170,12 +220,12 @@
   const DAYS = {Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday'};
   let episodes = [];
 
-  function chosen() {
-    return document.querySelector('input[name=release]:checked');
+  function chosen(name) {
+    return document.querySelector(`input[name=${name}]:checked`).value;
   }
 
   function drawWeek() {
-    const allAtOnce = chosen().value.includes('weekly=true');
+    const allAtOnce = chosen('weekly') === 'true';
     $('week').replaceChildren(...Object.keys(DAYS).map(day => {
       const cell = document.createElement('li');
       const name = document.createElement('span');
@@ -196,7 +246,12 @@
 
   function update() {
     // Built in the browser because the app sees http, not https, behind the host's proxy.
-    const url = new URL(chosen().value, location.href).href;
+    const feed = new URL('{{ url_for("feed") }}', location.href);
+    for (const name of ['weekly', 'voice']) {
+      if (chosen(name)) feed.searchParams.set(name, chosen(name));
+    }
+    const url = feed.href;
+    $('wagner-notice').hidden = chosen('voice') !== 'wagner';
     $('address').value = url;
     $('apple').href = url.replace(/^https?:/, 'podcast:');
     $('overcast').href = 'overcast://x-callback-url/add?url=' + encodeURIComponent(url);
@@ -226,6 +281,41 @@
     $('preview').hidden = false;
   }
 
+  const SAMPLE_SECONDS = 20;
+  const samples = [...document.querySelectorAll('.sample')];
+  const player = new Audio();
+  let playing = null;
+
+  function stopSample() {
+    player.pause();
+    if (playing) playing.textContent = 'Play sample';
+    playing = null;
+  }
+
+  async function playSample(button) {
+    stopSample();
+    playing = button;
+    button.textContent = 'Stop';
+    $('sample-status').textContent = '';
+    player.src = button.dataset.src;
+    try {
+      await player.play();
+    } catch {
+      if (playing !== button) return;  // Stopped, or another sample was started, while this one loaded.
+      stopSample();
+      $('sample-status').textContent = 'That sample didn’t play. Please try again later.';
+    }
+  }
+
+  player.addEventListener('timeupdate', () => {
+    if (player.currentTime >= SAMPLE_SECONDS) stopSample();
+  });
+  player.addEventListener('ended', stopSample);
+  for (const button of samples) {
+    button.addEventListener('click', () => button === playing ? stopSample() : playSample(button));
+    button.hidden = false;
+  }
+
   $('copy').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText($('address').value);
@@ -235,7 +325,7 @@
       $('status').textContent = 'The address is selected. Copy it from here.';
     }
   });
-  document.querySelectorAll('input[name=release]').forEach(input => input.addEventListener('change', update));
+  document.querySelectorAll('input[type=radio]').forEach(input => input.addEventListener('change', update));
   $('builder').hidden = false;
   update();
   loadWeek().catch(() => {});  // The preview is optional.

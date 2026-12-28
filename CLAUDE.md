@@ -20,8 +20,9 @@ Run everything from the repo root, because the code opens its JSON files by rela
 - `calendar.json`: one entry per weekly lesson, in date order. `begin` and `end` are inclusive and look like `January 4 2027`; lessons run Monday to Sunday. `url` is the lesson's manual page. `image` is not used by the app.
 - `book_urls.json`: chapter name to a list of MP3 links. Every name in a lesson's `chapters` must be a key here, spelled exactly the same (`Joseph Smith—Matthew 1` has an em dash).
 - `app/client.py`: finds the lesson for a date and joins the two files.
-- `app/routes.py`: `/` is the landing page, `/feed` is the feed, `/currentLesson` redirects to the manual page, and `/urls` returns `book_urls.json`. The feed spreads a lesson's chapters over five days and shows only those due so far; `?weekly=true` shows the whole week.
-- `app/templates/index.html`: the landing page, where people choose feed options and copy the matching feed URL. A new feed option needs a control here. Its week preview reads the feed itself.
+- `app/voices.py`: turns a chapter's link from `book_urls.json` (the Church's male voice) into the chosen voice's link. Chapters a voice lacks keep the link from `book_urls.json`.
+- `app/routes.py`: `/` is the landing page, `/feed` is the feed, `/currentLesson` redirects to the manual page, and `/urls` returns `book_urls.json`. The feed spreads a lesson's chapters over five days and shows only those due so far; `?weekly=true` shows the whole week. `?voice=female` and `?voice=wagner` change the recordings; Audio Scriptures International requires its notice (`WAGNER_NOTICE`) wherever Wagner's recording is offered.
+- `app/templates/index.html`: the landing page, where people choose feed options and copy the matching feed URL. A new feed option needs a control here. Its week preview reads the feed itself, and its voice samples play the first 20 seconds of `SAMPLE_CHAPTER` from the same links the feed uses.
 - `artwork/`: one 3000×3000 JPEG per lesson, named after its `begin` date (`2027-01-04.jpg`). The feed uses it as the episode image and links to the copy on GitHub's `main` branch. Lessons without one show the feed's own image.
 - `create_*_index.py`: print fragments of `book_urls.json`.
 - `parse.py` and `test.py`: obsolete. The tests are in `tests/`.
@@ -36,4 +37,5 @@ Run everything from the repo root, because the code opens its JSON files by rela
 2. Append the lessons to `calendar.json` in date order; don't replace earlier years. Page numbers don't always follow the dates: in 2027, Easter week is page 14 but comes before page 13.
 3. Check the page titles by hand. Their format changes between manuals, and the first lesson usually starts in the previous December.
 4. Easter and Christmas weeks have no assigned chapters, so they use `Living Christ`.
-5. Add an `artwork/` image for each lesson. Apple recommends no text in episode art.
+5. Check that every voice has the new chapters. Only the New Testament and Pearl of Great Price names are known to exist in the Church's female voice, and `app/voices.py` maps only the New Testament for Wagner.
+6. Add an `artwork/` image for each lesson. Apple recommends no text in episode art.

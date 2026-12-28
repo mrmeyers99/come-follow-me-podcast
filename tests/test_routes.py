@@ -5,6 +5,9 @@ import pytest
 from lxml import etree
 
 from app import app, routes
+from app.voices import WAGNER_NOTICE
+
+CHURCH = "https://media2.ldscdn.org/assets/scriptures/the-new-testament/"
 
 
 class FrozenDatetime(datetime):
@@ -51,14 +54,67 @@ def items(response):
     return etree.fromstring(response.data).findall("channel/item")
 
 
-def test_landing_page_links_to_both_feeds(client):
+def test_landing_page_offers_the_feed_options(client):
     response = client.get("/")
 
     assert response.status_code == 200
     assert response.mimetype == "text/html"
     page = etree.HTML(response.data)
     assert page.xpath("//link[@type='application/rss+xml']/@href") == ["/feed"]
-    assert page.xpath("//input[@name='release']/@value") == ["/feed", "/feed?weekly=true"]
+    assert page.xpath("//input[@name='weekly']/@value") == ["", "true"]
+    assert page.xpath("//input[@name='voice']/@value") == ["", "female", "wagner"]
+    assert page.xpath("//noscript//a/@href") == [
+        "/feed", "/feed?weekly=true",
+        "/feed?voice=female", "/feed?weekly=true&voice=female",
+        "/feed?voice=wagner", "/feed?weekly=true&voice=wagner"]
+
+
+def test_landing_page_has_a_sample_of_each_voice(client):
+    page = etree.HTML(client.get("/").data)
+
+    assert page.xpath("//button/@data-src") == [
+        CHURCH + "2015-11-0690-john-01-male-voice-64k-eng.mp3?download=true",
+        CHURCH + "2015-11-0690-john-01-female-voice-64k-eng.mp3?download=true",
+        "https://archive.org/download/kjvaudio/43_John_001.mp3"]
+
+
+def test_landing_page_shows_the_wagner_notice(client):
+    page = etree.HTML(client.get("/").data)
+
+    notice = page.xpath("string(//*[@id='wagner-notice'])")
+    assert WAGNER_NOTICE in notice
+
+
+@pytest.mark.parametrize("query, start", [
+    ("", CHURCH + "2015-11-0010-matthew-01-male-voice-"),
+    ("&voice=male", CHURCH + "2015-11-0010-matthew-01-male-voice-"),
+    ("&voice=female", CHURCH + "2015-11-0010-matthew-01-female-voice-"),
+    ("&voice=wagner", "https://archive.org/download/kjvaudio/40_Matthew_001.mp3"),
+])
+def test_voice_changes_the_recording(client, freeze, query, start):
+    freeze(2026, 12, 29, 12)
+
+    item = next(i for i in items(client.get("/feed?weekly=true" + query))
+                if i.findtext("title").endswith(" - Matthew 1"))
+
+    assert item.find("enclosure").get("url").startswith(start)
+    # Each voice needs its own guid so that apps don't mix up the recordings.
+    assert item.findtext("guid").startswith(start)
+
+
+def test_only_the_wagner_feed_has_his_notice(client, freeze):
+    freeze(2027, 1, 5, 12)
+
+    def description(url):
+        return etree.fromstring(client.get(url).data).findtext("channel/description")
+
+    assert description("/feed?voice=wagner") == WAGNER_NOTICE
+    assert not description("/feed?voice=female")
+    assert not description("/feed")
+
+
+def test_unknown_voice_is_rejected(client):
+    assert client.get("/feed?voice=nobody").status_code == 400
 
 
 def test_weekly_feed_spreads_all_chapters_over_five_days(client, freeze, seven_chapter_lesson):
