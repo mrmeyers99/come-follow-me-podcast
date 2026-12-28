@@ -17,8 +17,11 @@ from xml.sax.saxutils import escape
 # GitHub serves the artwork because the free Render service sleeps when idle.
 ARTWORK_URL = 'https://raw.githubusercontent.com/mrmeyers99/come-follow-me-podcast/main/'
 
-# The landing page plays the start of this chapter in each voice.
+# The landing page plays part of this chapter in each voice.
 SAMPLE_CHAPTER = 'John 1'
+# The Church's male recording is introduced by a woman and the female one by a man, so the samples skip the introductions.
+# These are the seconds where the chapter itself begins; they change with SAMPLE_CHAPTER.
+SAMPLE_STARTS = {'male': 24, 'female': 27, 'wagner': 6}
 
 
 def artwork_url(lesson):
@@ -35,7 +38,8 @@ def parse_flag(value):
 def index():
     church_url = json.load(open("book_urls.json"))[SAMPLE_CHAPTER][0]
     samples = {voice: recording_url(SAMPLE_CHAPTER, church_url, voice) for voice in VOICES}
-    return render_template('index.html', wagner_notice=WAGNER_NOTICE, samples=samples)
+    return render_template('index.html', wagner_notice=WAGNER_NOTICE, samples=samples,
+                           sample_starts=SAMPLE_STARTS)
 
 
 @app.route('/feed')
