@@ -20,7 +20,8 @@ ARTWORK_URL = 'https://raw.githubusercontent.com/mrmeyers99/come-follow-me-podca
 # The landing page plays part of this chapter in each voice.
 SAMPLE_CHAPTER = 'John 1'
 # The Church's male recording is introduced by a woman and the female one by a man, so skip the introduction.
-CHURCH_SAMPLE_START = 60
+# These are the seconds where the chapter itself begins; they change with SAMPLE_CHAPTER.
+SAMPLE_STARTS = {'male': 24, 'female': 27, 'wagner': 0}
 
 
 def artwork_url(lesson):
@@ -38,7 +39,7 @@ def index():
     church_url = json.load(open("book_urls.json"))[SAMPLE_CHAPTER][0]
     samples = {voice: recording_url(SAMPLE_CHAPTER, church_url, voice) for voice in VOICES}
     return render_template('index.html', wagner_notice=WAGNER_NOTICE, samples=samples,
-                           church_sample_start=CHURCH_SAMPLE_START)
+                           sample_starts=SAMPLE_STARTS)
 
 
 @app.route('/feed')
